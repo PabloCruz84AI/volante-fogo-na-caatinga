@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Volante: Fogo na Caatinga</title>
+<meta name="claude:search" content="Jogo de tiro em primeira pessoa em 3D ambientado na Caatinga do sertão nordestino. O jogador controla um soldado da volante e enfrenta cangaceiros e cinco chefões em cinco fases, com pedras para se proteger, facão para abrir caminho na mata, bois, cabras, aves e riacho. Tem controles de toque para celular e teclado e mouse.">
+<style>
+:root{--ouro:#f0c24a;--couro:#6b4426;--sangue:#c8261c;--areia:#f3e2bd}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a120c;color:#fff;font-family:'Trebuchet MS',Verdana,sans-serif;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;font-weight:700;text-shadow:0 2px 3px #000a}
+#tl{position:absolute;left:calc(14px + env(safe-area-inset-left));top:12px}
+#lives{display:flex;gap:4px;margin-bottom:6px}
+#lives svg{width:26px;height:18px}
+#energy{display:flex;gap:4px;padding:4px;background:#0008;border-radius:6px;border:2px solid #f3e2bd55}
+#energy i{width:30px;height:14px;border-radius:3px;background:linear-gradient(#ffe066,#e0a020);box-shadow:inset 0 -3px #0003}
+#energy i.off{background:#3a2a20}
+#energy.low i:not(.off){background:linear-gradient(#ff7a5a,#c8261c);animation:pisca .5s infinite alternate}
+@keyframes pisca{to{opacity:.55}}
+#tc{position:absolute;left:50%;top:8px;transform:translateX(-50%);text-align:center;min-width:300px}
+#phname{font-size:13px;color:var(--areia);opacity:.9}
+#timer{font-size:30px;letter-spacing:1px}
+#timer.boss{color:#ff6a4a}
+#bossbar{margin:4px auto 0;width:min(60vw,420px)}
+#bossbar b{display:block;font-size:14px;color:#ffd0a0}
+#bossbar div{height:12px;background:#0009;border:2px solid #ffd0a066;border-radius:6px;overflow:hidden}
+#bossbar div i{display:block;height:100%;background:linear-gradient(90deg,#8a1010,#e8401c);width:100%;transition:width .15s}
+#tr{position:absolute;right:calc(14px + env(safe-area-inset-right));top:12px;text-align:right}
+#score{font-size:24px;color:var(--ouro)}
+#kills{font-size:13px;color:var(--areia)}
+#ammo{margin-top:6px;font-size:22px}
+#ammo small{font-size:13px;color:var(--areia);display:block}
+#cross{position:absolute;left:50%;top:50%;width:0;height:0}
+#cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#cross i:nth-child(1),#cross i:nth-child(2){width:2px;height:9px;left:-1px}
+#cross i:nth-child(3),#cross i:nth-child(4){height:2px;width:9px;top:-1px}
+#cross b{position:absolute;width:3px;height:3px;left:-1.5px;top:-1.5px;background:#fff;border-radius:50%}
+#hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0}
+#hitm:before,#hitm:after{content:'';position:absolute;left:12px;top:0;width:2px;height:26px;background:#fff;transform:rotate(45deg)}
+#hitm:after{transform:rotate(-45deg)}
+#hitm.head:before,#hitm.head:after{background:#ff4a3a}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,#a0000099 100%);opacity:0;transition:opacity .25s}
+#poison{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 35%,#5a8a1a88 100%);opacity:0}
+#dmgdir{position:absolute;left:50%;top:50%;width:0;height:0}
+#dmgdir i{position:absolute;left:-60px;top:-150px;width:120px;height:40px;border-top:6px solid #ff3a2a;border-radius:50%;opacity:0;transform-origin:60px 150px;filter:drop-shadow(0 0 4px #f00)}
+#banner{position:absolute;left:0;right:0;top:26%;text-align:center;font-size:clamp(26px,6vw,54px);color:var(--ouro);letter-spacing:2px;opacity:0;transition:opacity .3s;text-shadow:0 3px 0 #6b2a10,0 6px 14px #000}
+#banner small{display:block;font-size:.4em;color:var(--areia);letter-spacing:1px}
+#feed{position:absolute;left:50%;top:58%;transform:translateX(-50%);text-align:center;font-size:18px}
+#feed div{animation:sobe 1.4s forwards;color:var(--ouro)}
+#feed div.bad{color:#ff7a6a}
+@keyframes sobe{0%{opacity:0;transform:translateY(10px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
+#dialog{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,720px);display:flex;gap:12px;align-items:center;background:linear-gradient(#2a1a10ee,#1a100aee);border:2px solid #c89a5a;border-radius:10px;padding:10px 14px;pointer-events:auto}
+#dialog canvas{width:64px;height:64px;border-radius:8px;border:2px solid #c89a5a;flex:none;background:#5a3a20}
+#dialog b{color:var(--ouro);font-size:15px}
+#dialog p{font-weight:400;font-size:16px;line-height:1.35;color:#fff;margin-top:2px}
+#dialog em{position:absolute;right:12px;bottom:4px;font-size:11px;color:#c89a5a;font-style:normal}
+#scope{position:absolute;inset:0;opacity:0;pointer-events:none}
+/* controles de toque */
+#touch{position:fixed;inset:0;pointer-events:none}
+#touch .btn{position:absolute;pointer-events:auto;border-radius:50%;background:#0006;border:2px solid #ffffff66;color:#fff;font:700 12px 'Trebuchet MS',sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;text-shadow:0 1px 2px #000}
+#touch .btn.on{background:#f0c24a88;border-color:#fff}
+#bFire{width:96px;height:96px;right:calc(28px + env(safe-area-inset-right));bottom:40px;background:#a0201888!important;font-size:15px!important}
+#bAim{width:62px;height:62px;right:calc(136px + env(safe-area-inset-right));bottom:30px}
+#bJump{width:58px;height:58px;right:calc(36px + env(safe-area-inset-right));bottom:150px}
+#bCrouch{width:58px;height:58px;right:calc(108px + env(safe-area-inset-right));bottom:110px}
+#bReload{width:50px;height:50px;right:calc(186px + env(safe-area-inset-right));bottom:104px}
+#bSwap{width:50px;height:50px;right:calc(30px + env(safe-area-inset-right));bottom:218px}
+#bKnife{width:50px;height:50px;right:calc(98px + env(safe-area-inset-right));bottom:184px}
+#bPause{width:42px;height:42px;left:calc(50% - 21px);top:auto;bottom:10px;border-radius:10px!important}
+#stick{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid #ffffff55;background:#0003;display:none}
+#stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#ffffffaa}
+#stickHint{position:absolute;left:calc(40px + env(safe-area-inset-left));bottom:40px;width:120px;height:120px;border-radius:50%;border:2px dashed #ffffff33}
+/* menus */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:radial-gradient(ellipse at 50% 40%,#0000 0,#1a0e06cc 80%)}
+.screen h1{font-size:clamp(46px,10vw,96px);line-height:.95;color:var(--ouro);letter-spacing:3px;text-shadow:0 4px 0 #7a3410,0 10px 30px #000;font-family:Georgia,'Times New Roman',serif}
+.screen h1 small{display:block;font-size:.32em;letter-spacing:6px;color:var(--areia);margin-top:8px}
+.screen h2{font-size:clamp(26px,5vw,44px);color:var(--ouro);text-shadow:0 3px 0 #7a3410,0 6px 18px #000;font-family:Georgia,serif}
+.screen p{max-width:640px;color:var(--areia);font-size:16px;line-height:1.45;text-shadow:0 1px 3px #000}
+.menu{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button.m{font:700 17px 'Trebuchet MS',sans-serif;min-width:180px;min-height:48px;padding:10px 22px;border-radius:8px;border:2px solid #f0c24a;background:linear-gradient(#8a4a1c,#5a2a0c);color:#fff;letter-spacing:1px;cursor:pointer;box-shadow:0 4px 0 #2a1406;text-shadow:0 1px 2px #000}
+button.m:active{transform:translateY(3px);box-shadow:0 1px 0 #2a1406}
+button.m.sec{background:linear-gradient(#4a3a2a,#2a1e14);border-color:#c89a5a}
+#phases{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:min(96vw,900px)}
+.ph{border:2px solid #c89a5a;border-radius:10px;padding:10px 6px;background:#2a1a10cc;cursor:pointer;min-height:110px;display:flex;flex-direction:column;justify-content:space-between}
+.ph b{color:var(--ouro);font-size:15px}.ph span{font-size:12px;color:var(--areia)}.ph i{font-style:normal;font-size:12px;color:#ff9a7a}
+.ph.lock{opacity:.4;cursor:default}
+.stats{display:grid;grid-template-columns:auto auto;gap:4px 24px;font-size:17px;background:#0007;padding:14px 22px;border-radius:10px;border:2px solid #c89a5a}
+.stats span:nth-child(odd){text-align:left;color:var(--areia)}.stats span:nth-child(even){text-align:right;color:var(--ouro)}
+.opts{display:grid;grid-template-columns:auto minmax(0,220px);gap:10px 16px;align-items:center;background:#0007;padding:14px 20px;border-radius:10px;border:2px solid #c89a5a;text-align:left}
+.opts input[type=range]{width:100%;height:30px}
+.opts select{font-size:16px;padding:6px;border-radius:6px;background:#2a1a10;color:#fff;border:1px solid #c89a5a}
+#help{max-width:760px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;text-align:left}
+#help div{background:#0007;border:2px solid #c89a5a;border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.6;color:var(--areia)}
+#help b{color:var(--ouro)}
+#loading{position:fixed;inset:0;background:#1a120c;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--areia);font-size:18px;z-index:9}
+#loading h1{color:var(--ouro);font-family:Georgia,serif;font-size:40px}
+#rotate{position:fixed;inset:0;background:#1a120c;z-index:8;display:none;align-items:center;justify-content:center;color:var(--areia);font-size:20px;text-align:center;padding:30px}
+@media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+@media (max-height:500px){#dialog{top:62px;bottom:auto;width:min(66vw,560px);padding:6px 10px;gap:8px}#dialog canvas{width:44px;height:44px}#dialog p{font-size:14px}#dialog b{font-size:13px}.screen h1{font-size:52px}#phases{grid-template-columns:repeat(5,minmax(0,1fr))}.ph{min-height:90px;padding:6px 4px}.ph b{font-size:13px}.screen{gap:8px}#help{font-size:12px}#help div{padding:8px 10px;line-height:1.4}}
+@media (max-width:640px){#phases{grid-template-columns:repeat(3,minmax(0,1fr))}#help{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="loading"><h1>VOLANTE</h1><div id="loadtxt">Carregando o sertão…</div></div>
+<div id="rotate">Vire o celular na horizontal para jogar.</div>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hide">
+  <div id="scope"></div>
+  <div id="vig"></div><div id="poison"></div>
+  <div id="tl"><div id="lives"></div><div id="energy"></div></div>
+  <div id="tc"><div id="phname"></div><div id="timer">5:00</div><div id="bossbar" class="hide"><b id="bossname"></b><div><i id="bossfill"></i></div></div></div>
+  <div id="tr"><div id="score">0</div><div id="kills">0 cangaceiros</div><div id="ammo"></div></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="hitm"></div>
+  <div id="dmgdir"></div>
+  <div id="banner"></div>
+  <div id="feed"></div>
+  <div id="dialog" class="hide"><canvas id="portrait" width="64" height="64"></canvas><div><b id="dname"></b><p id="dtext"></p></div><em>toque para pular</em></div>
+</div>
+
+<div id="touch" class="hide">
+  <div id="stickHint"></div>
+  <div id="stick"><i></i></div>
+  <div class="btn" id="bFire">FOGO</div>
+  <div class="btn" id="bAim">MIRA</div>
+  <div class="btn" id="bJump">PULAR</div>
+  <div class="btn" id="bCrouch">AGACHAR</div>
+  <div class="btn" id="bReload">RECAR&shy;REGAR</div>
+  <div class="btn" id="bSwap">ARMA</div>
+  <div class="btn" id="bKnife">FACÃO</div>
+  <div class="btn" id="bPause">II</div>
+</div>
+
+<div id="sMenu" class="screen hide">
+  <h1>VOLANTE<small>FOGO NA CAATINGA</small></h1>
+  <p>Sertão, 1930. O bando de Lampião espalha medo pela caatinga. Você é o soldado Severino, da volante. Cinco chefões, cinco lugares do sertão.</p>
+  <div class="menu">
+    <button class="m" id="btnPlay">JOGAR</button>
+    <button class="m sec" id="btnPhases">FASES</button>
+    <button class="m sec" id="btnHelp">COMO JOGAR</button>
+    <button class="m sec" id="btnOpts">OPÇÕES</button>
+  </div>
+</div>
+<div id="sPhases" class="screen hide"><h2>Escolha a fase</h2><div id="phases"></div><button class="m sec" data-back>VOLTAR</button></div>
+<div id="sHelp" class="screen hide">
+  <h2>Como jogar</h2>
+  <div id="help">
+    <div><b>No celular</b><br>Lado esquerdo da tela: andar (empurre até o fim para correr).<br>Lado direito: arrastar para olhar.<br><b>FOGO</b> atira (dá para arrastar o dedo nele para mirar).<br><b>MIRA</b> aponta pela alça de mira.<br><b>AGACHAR</b> atrás das pedras protege dos tiros.<br><b>FACÃO</b> corta a jurema e serve no corpo a corpo.</div>
+    <div><b>No teclado</b><br>WASD andar · Shift correr · Mouse olhar<br>Clique atirar · Botão direito mirar<br>Espaço pular · C ou Ctrl agachar<br>R recarregar · 1 fuzil · 2 revólver · 3 ou Q facão<br>Esc pausa<br><b>Vida:</b> 5 vidas com 5 bloquinhos de energia. Cada tiro tira um bloquinho. A caixa branca com cruz vermelha enche a barra. O patuá dourado dá uma vida a mais.</div>
+  </div>
+  <button class="m sec" data-back>VOLTAR</button>
+</div>
+<div id="sOpts" class="screen hide">
+  <h2>Opções</h2>
+  <div class="opts">
+    <label for="oSens">Sensibilidade</label><input type="range" id="oSens" min="0.3" max="2.5" step="0.1" value="1">
+    <label for="oMus">Música</label><input type="range" id="oMus" min="0" max="1" step="0.05" value="0.55">
+    <label for="oSfx">Efeitos</label><input type="range" id="oSfx" min="0" max="1" step="0.05" value="1">
+    <label for="oVoz">Vozes dos diálogos</label><select id="oVoz"><option value="1">Ligadas</option><option value="0">Desligadas</option></select>
+    <label for="oGfx">Gráficos</label><select id="oGfx"><option value="alto">Alto</option><option value="medio">Médio</option><option value="baixo">Baixo</option></select>
+  </div>
+  <button class="m sec" data-back>VOLTAR</button>
+</div>
+<div id="sPause" class="screen hide">
+  <h2>Pausa</h2>
+  <div class="menu"><button class="m" id="btnResume">CONTINUAR</button><button class="m sec" id="btnRestart">REINICIAR FASE</button><button class="m sec" id="btnPOpts">OPÇÕES</button><button class="m sec" id="btnQuit">MENU</button></div>
+</div>
+<div id="sEnd" class="screen hide"><h2 id="endTitle"></h2><p id="endText"></p><div class="stats" id="endStats"></div><div class="menu" id="endBtns"></div></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

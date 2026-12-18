@@ -1,0 +1,33 @@
+name: Gerar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Montar o APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: bash android/build.sh
+      - name: Publicar na página Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Volante 1.0.${{ github.run_number }}
+          body: |
+            Toque em **Volante-Fogo-na-Caatinga.apk** abaixo para baixar o jogo no Android.
+            Depois abra o arquivo e permita instalar de fontes desconhecidas.
+          files: Volante-Fogo-na-Caatinga.apk
+          make_latest: true
